@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>CAFE УТРО — Кофейня и завтраки</title>
+
+    <!-- PWA / iPhone "как приложение" -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="CAFE УТРО">
+    <meta name="theme-color" content="#B86B43">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%23FBF8F3'/%3E%3Ctext x='90' y='105' font-family='Georgia,serif' font-size='34' font-weight='bold' text-anchor='middle' fill='%23B86B43'%3EУТРО%3C/text%3E%3C/svg%3E">
+    <link rel="manifest" href="manifest.json">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #FBF8F3;
+            color: #231F1B;
+            overflow-x: hidden;
+        }
+        .font-serif-title { font-family: 'Cormorant Garamond', serif; }
+        .accent { color: #B86B43; }
+        .bg-accent { background-color: #B86B43; }
+
+        section[id] { scroll-margin-top: 90px; }
+
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .reveal.active { opacity: 1; transform: translateY(0); }
+
+        .tab-panel {
+            display: none;
+            opacity: 0;
+            transform: translateY(8px);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+        .tab-panel.active {
+            display: grid;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .faq-body {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease, opacity 0.3s ease;
+            opacity: 0;
+        }
+        .faq-item.open .faq-body { opacity: 1; }
+        .faq-item.open .faq-icon { transform: rotate(45deg); }
+
+        .modal {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .modal.active { opacity: 1; pointer-events: auto; }
+        .modal-box {
+            transform: scale(0.94);
+            transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .modal.active .modal-box { transform: scale(1); }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #FBF8F3; }
+        ::-webkit-scrollbar-thumb { background: #D4C7B8; border-radius: 3px; }
+    </style>
+</head>
+<body class="antialiased selection:bg-[#B86B43] selection:text-white">
+
+    <!-- ШАПКА -->
+    <header id="navbar" class="fixed top-0 left-0 w-full z-40 transition-all duration-500 bg-[#FBF8F3]/85 backdrop-blur-md border-b border-black/5">
+        <div class="max-w-7xl mx-auto px-4 md:px-6 h-20 flex items-center justify-between">
+            <a href="#home" class="font-serif-title text-2xl md:text-3xl font-bold tracking-wide">
+                CAFE <span class="accent">УТРО</span>
+            </a>
+
+            <nav class="hidden md:flex items-center space-x-8 text-sm font-medium text-neutral-600">
+                <a href="#about" class="hover:text-black transition">О кафе</a>
+                <a href="#menu" class="hover:text-black transition">Меню</a>
+                <a href="#gallery" class="hover:text-black transition">Атмосфера</a>
+                <a href="#booking" class="hover:text-black transition">Бронь</a>
+                <a href="#faq" class="hover:text-black transition">Вопросы</a>
+            </nav>
+
+            <div class="flex items-center gap-2 md:gap-4">
+                <a href="tel:+79055852315" class="hidden sm:inline-flex text-sm font-medium text-neutral-700 hover:text-black transition px-3 py-2">
+                    📞 8-905-585-23-15
+                </a>
+                <button onclick="openCart()" class="relative px-3 md:px-5 py-2 md:py-2.5 rounded-full border border-black/15 text-sm font-medium hover:border-black transition flex items-center gap-1.5">
+                    🛒 <span class="hidden sm:inline">Корзина</span>
+                    <span id="cart-count" class="bg-accent text-white text-xs w-5 h-5 rounded-full flex items-center justify-center">0</span>
+                </button>
+
+                <button id="menu-btn" class="md:hidden flex flex-col justify-center items-center w-8 h-8 gap-1.5">
+                    <span class="w-6 h-0.5 bg-black"></span>
+                    <span class="w-6 h-0.5 bg-black"></span>
+                </button>
+            </div>
+        </div>
+
+        <div id="mobile-menu" class="md:hidden max-h-0 overflow-hidden transition-all duration-500 bg-[#FBF8F3] border-t border-black/5">
+            <div class="px-6 py-6 flex flex-col space-y-4 text-base">
+                <a href="#about" class="mobile-link">О кафе</a>
+                <a href="#menu" class="mobile-link">Меню</a>
+                <a href="#gallery" class="mobile-link">Атмосфера</a>
+                <a href="#booking" class="mobile-link">Бронь</a>
+                <a href="#faq" class="mobile-link">Вопросы</a>
+                <a href="tel:+79055852315" class="mobile-link accent font-semibold">📞 8-905-585-23-15</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- ГЛАВНЫЙ ЭКРАН -->
+    <section id="home" class="relative min-h-screen flex items-center pt-24 pb-12">
+        <div class="max-w-7xl mx-auto px-6 grid md:grid-cols-12 gap-12 items-center w-full">
+            <div class="md:col-span-6 reveal active">
+                <span class="inline-block text-xs uppercase tracking-[0.2em] text-[#B86B43] font-semibold mb-4">
+                    Свежая обжарка • Авторские завтраки
+                </span>
+                <h1 class="font-serif-title text-5xl md:text-7xl leading-[1.05] font-semibold mb-6">
+                    Тёплый кофе и уют в центре города
+                </h1>
+                <p class="text-neutral-600 text-lg max-w-md mb-10 font-light leading-relaxed">
+                    Начинайте утро с ароматного капучино, сырников со сметаной и завтраков, приготовленных с любовью.
+                </p>
+                <div class="flex flex-wrap gap-4">
+                    <a href="#menu" class="px-8 py-4 bg-[#231F1B] text-white rounded-full text-sm font-medium hover:bg-[#B86B43] transition-all duration-300 shadow-lg">
+                        Открыть меню
+                    </a>
+                    <a href="#booking" class="px-8 py-4 border border-black/20 rounded-full text-sm font-medium hover:border-black transition-all duration-300">
+                        Забронировать столик
+                    </a>
+                </div>
+                <div class="mt-8 flex items-center gap-4 text-xs text-neutral-500">
+                    <a href="tel:+79055852315" class="hover:text-black transition">📞 8-905-585-23-15</a>
+                    <button onclick="openInstallModal()" class="underline hover:text-black transition">📲 Установить как приложение на iPhone</button>
+                </div>
+            </div>
+
+            <div class="md:col-span-6 relative reveal active">
+                <div class="relative rounded-3xl overflow-hidden shadow-2xl aspect-[4/5] max-w-md mx-auto md:ml-auto group">
+                    <img src="https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=900&q=80" alt="Кофейня" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent"></div>
+                    <div class="absolute bottom-6 left-6 text-white">
+                        <p class="font-serif-title text-2xl">С 8:00 до 23:00</p>
+                        <p class="text-xs uppercase tracking-widest opacity-85">Ежедневно • Махачкала</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ПРЕИМУЩЕСТВА -->
+    <section class="py-14 border-y border-black/10 bg-white/60">
+        <div class="max-w-7xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-8 text-center reveal">
+            <div>
+                <div class="font-serif-title text-4xl font-bold accent">100%</div>
+                <div class="text-xs uppercase tracking-widest text-neutral-500 mt-2">Арабика свежей обжарки</div>
+            </div>
+            <div>
+                <div class="font-serif-title text-4xl font-bold accent">15 мин</div>
+                <div class="text-xs uppercase tracking-widest text-neutral-500 mt-2">Доставка по району</div>
+            </div>
+            <div>
+                <div class="font-serif-title text-4xl font-bold accent">8:00</div>
+                <div class="text-xs uppercase tracking-widest text-neutral-500 mt-2">Открываемся каждый день</div>
+            </div>
+            <div>
+                <div class="font-serif-title text-4xl font-bold accent">4.9★</div>
+                <div class="text-xs uppercase tracking-widest text-neutral-500 mt-2">Оценка гостей</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- О КАФЕ -->
+    <section id="about" class="py-28 px-6">
+        <div class="max-w-7xl mx-auto grid md:grid-cols-2 gap-16 items-center">
+            <div class="relative reveal">
+                <img src="https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=900&q=80" alt="Интерьер кафе" class="rounded-2xl shadow-xl w-full object-cover h-[480px]">
+                <div class="hidden md:block absolute -bottom-8 -right-8 w-48 h-48 rounded-2xl overflow-hidden border-4 border-[#FBF8F3] shadow-lg">
+                    <img src="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=400&q=80" alt="Кофе" class="w-full h-full object-cover">
+                </div>
+            </div>
+            <div class="reveal">
+                <span class="text-xs uppercase tracking-[0.2em] accent font-semibold">Наша история</span>
+                <h2 class="font-serif-title text-4xl md:text-5xl font-semibold mt-3 mb-6 leading-tight">
+                    Место, куда хочется возвращаться
+                </h2>
+                <p class="text-neutral-600 leading-relaxed mb-6 font-light">
+                    Мы создали «Утро» как уголок спокойствия в ритме города. Здесь пахнет свежемолотым кофе, выпечкой и тёплым хлебом.
+                </p>
+                <p class="text-neutral-600 leading-relaxed mb-8 font-light">
+                    Готовим завтраки весь день, обжариваем зерно небольшими партиями и рады каждому гостю.
+                </p>
+                <div class="grid grid-cols-2 gap-4 border-t border-black/10 pt-6">
+                    <div>
+                        <span class="block font-semibold">Своя пекарня</span>
+                        <span class="text-sm text-neutral-500">Выпекаем каждое утро</span>
+                    </div>
+                    <div>
+                        <span class="block font-semibold">Уютный зал</span>
+                        <span class="text-sm text-neutral-500">Wi-Fi и розетки для работы</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- МЕНЮ -->
+    <section id="menu" class="py-28 px-4 md:px-6 bg-white">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-14 reveal">
+                <span class="text-xs uppercase tracking-[0.2em] accent font-semibold">Наше меню</span>
+                <h2 class="font-serif-title text-4xl md:text-5xl font-semibold mt-3">Что приготовить для вас?</h2>
+                <p class="text-sm text-neutral-400 mt-2">Цены указаны в рублях и долларах</p>
+            </div>
+
+            <!-- КНОПКИ КАТЕГОРИЙ -->
+            <div class="flex justify-center flex-wrap gap-2 md:gap-3 mb-10 md:mb-12 reveal">
+                <button onclick="switchTab(0)" class="menu-tab-btn px-4 md:px-6 py-2.5 md:py-3 rounded-full text-xs md:text-sm font-medium transition-all duration-300 bg-[#231F1B] text-white">🍳 Завтраки</button>
+                <button onclick="switchTab(1)" class="menu-tab-btn px-4 md:px-6 py-2.5 md:py-3 rounded-full text-xs md:text-sm font-medium transition-all duration-300 bg-[#F5EFE6] text-neutral-700 hover:bg-black/10">☕ Кофе</button>
+                <button onclick="switchTab(2)" class="menu-tab-btn px-4 md:px-6 py-2.5 md:py-3 rounded-full text-xs md:text-sm font-medium transition-all duration-300 bg-[#F5EFE6] text-neutral-700 hover:bg-black/10">🍹 Напитки</button>
+                <button onclick="switchTab(3)" class="menu-tab-btn px-4 md:px-6 py-2.5 md:py-3 rounded-full text-xs md:text-sm font-medium transition-all duration-300 bg-[#F5EFE6] text-neutral-700 hover:bg-black/10">🍰 Десерты</button>
+            </div>
+
+            <!-- ОБЁРТКА ДЛЯ ВКЛАДОК (высота выравнивается JS, чтобы ничего не прыгало) -->
+            <div id="menu-panels">
+
+                <!-- ВКЛАДКА 1: ЗАВТРАКИ -->
+                <div class="tab-panel active grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6" id="panel-0">
+                    <div class="bg-[#FBF8F3] rounded-2xl p-3 md:p-5 border border-black/5 flex flex-col justify-between">
+                        <div>
+                            <img src="https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=500&q=80" class="w-full h-24 sm:h-36 object-cover rounded-xl mb-3 md:mb-4" alt="Английский завтрак">
+                            <h3 class="font-serif-title text-base sm:text-xl font-bold leading-tight">Английский завтрак</h3>
+                        </div>
+                        <div class="mt-3 pt-2 md:pt-3 border-t border-black/5 flex items-center justify-between gap-1">
+                            <div>
+                                <span class="text-sm sm:text-lg font-bold">890 ₽</span>
+                                <span class="text-[10px] sm:text-xs text-neutral-400 block">/ $9</span>
+                            </div>
+                            <button onclick="addToCart('Английский завтрак', 890, '$9')" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-[#231F1B] text-white rounded-full text-[10px] sm:text-xs hover:bg-[#B86B43] transition">+ В корзину</button>
+                        </div>
+                    </div>
+
+                    <div class="bg-[#FBF8F3] rounded-2xl p-3 md:p-5 border border-black/5 flex flex-col justify-between">
+                        <div>
+                            <img src="https://images.unsplash.com/photo-1608039829572-78524f79c4c7?auto=format&fit=crop&w=500&q=80" class="w-full h-24 sm:h-36 object-cover rounded-xl mb-3 md:mb-4" alt="Бенедикт">
+                            <h3 class="font-serif-title text-base sm:text-xl font-bold leading-tight">Бенедикт с лососем</h3>
+                        </div>
+                        <div class="mt-3 pt-2 md:pt-3 border-t border-black/5 flex items-center justify-between gap-1">
+                            <div>
+                                <span class="text-sm sm:text-lg font-bold">790 ₽</span>
+                                <span class="text-[10px] sm:text-xs text-neutral-400 block">/ $8</span>
+                            </div>
+                            <button onclick="addToCart('Бенедикт с лососем', 790, '$8')" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-[#231F1B] text-white rounded-full text-[10px] sm:text-xs hover:bg-[#B86B43] transition">+ В корзину</button>
+                        </div>
+                    </div>
+
+                    <div class="bg-[#FBF8F3] rounded-2xl p-3 md:p-5 border border-black/5 flex flex-col justify-between">
+                        <div>
+                            <img src="https://images.unsplash.com/photo-1541519227354-08fa5d50c44d?auto=format&fit=crop&w=500&q=80" class="w-full h-24 sm:h-36 object-cover rounded-xl mb-3 md:mb-4" alt="Авокадо-тост">
+                            <h3 class="font-serif-title text-base sm:text-xl font-bold leading-tight">Авокадо-тост</h3>
+                        </div>
+                        <div class="mt-3 pt-2 md:pt-3 border-t border-black/5 flex items-center justify-between gap-1">
+                            <div>
+                                <span class="text-sm sm:text-lg font-bold">590 ₽</span>
+                                <span class="text-[10px] sm:text-xs text-neutral-400 block">/ $6</span>
+                            </div>
+                            <button onclick="addToCart('Авокадо-тост', 590, '$6')" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-[#231F1B] text-white rounded-full text-[10px] sm:text-xs hover:bg-[#B86B43] transition">+ В корзину</button>
+                        </div>
+                    </div>
+
+                    <div class="bg-[#FBF8F3] rounded-2xl p-3 md:p-5 border border-black/5 flex flex-col justify-between">
+                        <div>
+                            <img src="https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?auto=format&fit=crop&w=500&q=80" class="w-full h-24 sm:h-36 object-cover rounded-xl mb-3 md:mb-4" alt="Панкейки">
+                            <h3 class="font-serif-title text-base sm:text-xl font-bold leading-tight">Панкейки с ягодами</h3>
+                        </div>
+                        <div class="mt-3 pt-2 md:pt-3 border-t border-black/5 flex items-center justify-between gap-1">
+                            <div>
+                                <span class="text-sm sm:text-lg font-bold">490 ₽</span>
+                                <span class="text-[10px] sm:text-xs text-neutral-400 block">/ $5</span>
+                            </div>
+                            <button onclick="addToCart('Панкейки с ягодами', 490, '$5')" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-[#231F1B] text-white rounded-full text-[10px] sm:text-xs hover:bg-[#B86B43] transition">+ В корзину</button>
+                        </div>
+                    </div>
+
+                    <div class="bg-[#FBF8F3] rounded-2xl p-3 md:p-5 border border-black/5 flex flex-col justify-between">
+                        <div>
+                            <img src="https://images.unsplash.com/photo-1484723091739-30a097e8f929?auto=format&fit=crop&w=500&q=80" class="w-full h-24 sm:h-36 object-cover rounded-xl mb-3 md:mb-4" alt="Сырники">
+                            <h3 class="font-serif-title text-base sm:text-xl font-bold leading-tight">Сырники со сметаной</h3>
+                        </div>
+                        <div class="mt-3 pt-2 md:pt-3 border-t border-black/5 flex items-center justify-between gap-1">
+                            <div>
+                                <span class="text-sm sm:text-lg font-bold">450 ₽</span>
+                                <span class="text-[10px] sm:text-xs text-neutral-400 block">/ $4.50</span>
+                            </div>
+                            <button onclick="addToCart('Сырники со сметаной', 450, '$4.50')" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-[#231F1B] text-white rounded-full text-[10px] sm:text-xs hover:bg-[#B86B43] transition">+ В корзину</button>
+                        </div>
+                    </div>
+
+                    <div class="bg-[#FBF8F3] rounded-2xl p-3 md:p-5 border border-black/5 flex flex-col justify-between">
+                        <div>
+                            <img src="https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=500&q=80" class="w-full h-24 sm:h-36 object-cover rounded-xl mb-3 md:mb-4" alt="Круассан с ветчиной">
+                            <h3 class="font-serif-title text-base sm:text-xl font-bold leading-tight">Круассан с ветчиной</h3>
+                        </div>
+                        <div class="mt-3 pt-2 md:pt-3 border-t border-black/5 flex items-center justify-between gap-1">
+                            <div>
+                                <span class="text-sm sm:text-lg font-bold">380 ₽</span>
+                                <span class="text-[10px] sm:text-xs text-neutral-400 block">/ $4</span>
+                            </div>
+                            <button onclick="addToCart('Круассан с ветчиной', 380, '$4')" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-[#231F1B] text-white rounded-full text-[10px] sm:text-xs hover:bg-[#B86B43] transition">+ В корзину</button>
+                        </div>
+                    </div>
+
+                    <div class="bg-[#FBF8F3] rounded-2xl p-3 md:p-5 border border-black/5 flex flex-col justify-between">
+                        <div>
+                            <img src="https://images.unsplash.com/photo-1510693206972-df098062cb71?auto=format&fit=crop&w=500&q=80" class="w-full h-24 sm:h-36 object-cover rounded-xl mb-3 md:mb-4" alt="Омлет с сыром">
+                            <h3 class="font-serif-title text-base sm:text-xl font-bold leading-tight">Омлет с сыром</h3>
+                        </div>
+                        <div class="mt-3 pt-2 md:pt-3 border-t border-black/5 flex items-center justify-between gap-1">
+                            <div>
+                                <span class="text-sm sm:text-lg font-bold">420 ₽</span>
+                                <span class="text-[10px] sm:text-xs text-neutral-400 block">/ $4.50</span>
+                            </div>
+                            <button onclick="addToCart('Омлет с сыром', 420, '$4.50')" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-[#231F1B] text-white rounded-full text-[10px] sm:text-xs hover:bg-[#B86B43] transition">+ В корзину</button>
+                        </div>
+                    </div>
+
+                    <div class="bg-[#FBF8F3] rounded-2xl p-3 md:p-5 border border-black/5 flex flex-col justify-between">
+                        <div>
+                            <img src="https://images.unsplash.com/photo-1517673132405-a56a62b18caf?auto=format&fit=crop&w=500&q=80" class="w-full h-24 sm:h-36 object-cover rounded-xl mb-3 md:mb-4" alt="Гранола">
+                            <h3 class="font-serif-title text-base sm:text-xl font-bold leading-tight">Гранола с йогуртом</h3>
+                        </div>
+                        <div class="mt-3 pt-2 md:pt-3 border-t border-black/5 flex items-center justify-between gap-1">
+                            <div>
+                                <span class="text-sm sm:text-lg font-bold">390 ₽</span>
+                                <span class="text-[10px] sm:text-xs text-neutral-400 block">/ $4</span>
+                            </div>
+                            <button onclick="addToCart('Гранола с йогуртом', 390, '$4')" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-[#231F1B] text-white rounded-full text-[10px] sm:text-xs hover:bg-[#B86B43] transition">+ В корзину</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ВКЛАДКА 2: КОФЕ -->
+                <div class="tab-panel grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6" id="panel-1">
+                    <div class="bg-[#FBF8F3] rounded-2xl p-3 md:p-5 border border-black/5 flex flex-col justify-between">
+                        <div>
+                            <img src="https://images.unsplash.com/photo-1510707577719-ae7c14805e3a?auto=format&fit=crop&w=500&q=80" class="w-full h-24 sm:h-36 object-cover rounded-xl mb-3 md:mb-4" alt="Эспрессо">
+                            <h3 class="font-serif-title text-base sm:text-xl font-bold leading-tight">Эспрессо</h3>
+                        </div>
+                        <div class="mt-3 pt-2 md:pt-3 border-t border-black/5 flex items-center justify-between gap-1">
+                            <div><span class="text-sm sm:text-lg font-bold">190 ₽</span><span class="text-[10px] sm:text-xs text-neutral-400 block">/ $2</span></div>
+                            <button onclick="addToCart('Эспрессо', 190, '$2')" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-[#231F1B] text-white rounded-full text-[10px] sm:text-xs hover:bg-[#B86B43] transition">+ В корзину</button>
+                        </div>
+                    </div>
+                    <div class="bg-[#FBF8F3] rounded-2xl p-3 md:p-5 border border-black/5 flex flex-col justify-between">
+                        <div>
+                            <img src="https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=500&q=80" class="w-full h-24 sm:h-36 object-cover rounded-xl mb-3 md:mb-4" alt="Американо">
+                            <h3 class="font-serif-title text-base sm:text-xl font-bold leading-tight">Американо</h3>
+                        </div>
+                        <div class="mt-3 pt-2 md:pt-3 border-t border-black/5 flex items-center justify-between gap-1">
+                            <div><span class="text-sm sm:text-lg font-bold">230 ₽</span><span class="text-[10px] sm:text-xs text-neutral-400 block">/ $2.50</span></div>
+                            <button onclick="addToCart('Американо', 230, '$2.50')" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-[#231F1B] text-white rounded-full text-[10px] sm:text-xs hover:bg-[#B86B43] transition">+ В корзину</button>
+                        </div>
+                    </div>
+                    <div class="bg-[#FBF8F3] rounded-2xl p-3 md:p-5 border border-black/5 flex flex-col justify-between">
+                        <div>
+                            <img src="https://images.unsplash.com/photo-1572442388796-11668a67e53d?auto=format&fit=crop&w=500&q=80" class="w-full h-24 sm:h-36 object-cover rounded-xl mb-3 md:mb-4" alt="Капучино">
+                            <h3 class="font-serif-title text-base sm:text-xl font-bold leading-tight">Капучино</h3>
+                        </div>
+                        <div class="mt-3 pt-2 md:pt-3 border-t border-black/5 flex items-center justify-between gap-1">
+                            <div><span class="text-sm sm:text-lg font-bold">290 ₽</span><span class="text-[10px] sm:text-xs text-neutral-400 block">/ $3</span></div>
+                            <button onclick="addToCart('Капучино', 290, '$3')" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-[#231F1B] text-white rounded-full text-[10px] sm:text-xs hover:bg-[#B86B43] transition">+ В корзину</button>
+                        </div>
+                    </div>
+                    <div class="bg-[#FBF8F3] rounded-2xl p-3 md:p-5 border border-black/5 flex flex-col justify-between">
+                        <div>
+                            <img src="https://images.unsplash.com/photo-1541167760496-1628856ab772?auto=format&fit=crop&w=500&q=80" class="w-full h-24 sm:h-36 object-cover rounded-xl mb-3 md:mb-4" alt="Латте">
+                            <h3 class="font-serif-title text-base sm:text-xl font-bold leading-tight">Латте</h3>
+                        </div>
+                        <div class="mt-3 pt-2 md:pt-3 border-t border-black/5 flex items-center justify-between gap-1">
+                            <div><span class="text-sm sm:text-lg font-bold">320 ₽</span><span class="text-[10px] sm:text-xs text-neutral-400 block">/ $3.50</span></div>
+                            <button onclick="addToCart('Латте', 320, '$3.50')" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-[#231F1B] text-white rounded-full text-[10px] sm:text-xs hover:bg-[#B86B43] transition">+ В корзину</button>
+                        </div>
+                    </div>
+                    <div class="bg-[#FBF8F3] rounded-2xl p-3 md:p-5 border border-black/5 flex flex-col justify-between">
+                        <div>
+                            <img src="https://images.unsplash.com/photo-1534778101976-62847782c213?auto=format&fit=crop&w=500&q=80" class="w-full h-24 sm:h-36 object-cover rounded-xl mb-3 md:mb-4" alt="Флэт уайт">
+                            <h3 class="font-serif-title text-base sm:text-xl font-bold leading-tight">Флэт уайт</h3>
+                        </div>
+                        <div class="mt-3 pt-2 md:pt-3 border-t border-black/5 flex items-center justify-between gap-1">
+                            <div><span class="text-sm sm:text-lg font-bold">330 ₽</span><span class="text-[10px] sm:text-xs text-neutral-400 block">/ $3.50</span></div>
+                            <button onclick="addToCart('Флэт уайт', 330, '$3.50')" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-[#231F1B] text-white rounded-full text-[10px] sm:text-xs hover:bg-[#B86B43] transition">+ В корзину</button>
+                        </div>
+                    </div>
+                    <div class="bg-[#FBF8F3] rounded-2xl p-3 md:p-5 border border-black/5 flex flex-col justify-between">
+                        <div>
+                            <img src="https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=500&q=80" class="w-full h-24 sm:h-36 object-cover rounded-xl mb-3 md:mb-4" alt="Раф-кофе">
+                            <h3 class="font-serif-title text-base sm:text-xl font-bold leading-tight">Раф-кофе</h3>
+                        </div>
+                        <div class="mt-3 pt-2 md:pt-3 border-t border-black/5 flex items-center justify-between gap-1">
+                            <div><span class="text-sm sm:text-lg font-bold">390 ₽</span><span class="text-[10px] sm:text-xs text-neutral-400 block">/ $4</span></div>
+                            <button onclick="addToCart('Раф-кофе', 390, '$4')" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-[#231F1B] text-white rounded-full text-[10px] sm:text-xs hover:bg-[#B86B43] transition">+ В корзину</button>
+                        </div>
+                    </div>
+                    <div class="bg-[#FBF8F3] rounded-2xl p-3 md:p-5 border border-black/5 flex flex-col justify-between">
+                        <div>
+                            <img src="https://images.unsplash.com/photo-1517701604599-bb29b565090c?auto=format&fit=crop&w=500&q=80" class="w-full h-24 sm:h-36 object-cover rounded-xl mb-3 md:mb-4" alt="Айс-латте">
+                            <h3 class="font-serif-title text-base sm:text-xl font-bold leading-tight">Айс-латте</h3>
+                        </div>
+                        <div class="mt-3 pt-2 md:pt-3 border-t border-black/5 flex items-center justify-between gap-1">
+                            <div><span class="text-sm sm:text-lg font-bold">350 ₽</span><span class="text-[10px] sm:text-xs text-neutral-400 block">/ $3.70</span></div>
+                            <button onclick="addToCart('Айс-латте', 350, '$3.70')" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-[#231F1B] text-white rounded-full text-[10px] sm:text-xs hover:bg-[#B86B43] transition">+ В корзину</button>
+                        </div>
+                    </div>
+                    <div class="bg-[#FBF8F3] rounded-2xl p-3 md:p-5 border border-black/5 flex flex-col justify-between">
+                        <div>
+                            <img src="https://images.unsplash.com/photo-1570968915860-54d5c301fa9f?auto=format&fit=crop&w=500&q=80" class="w-full h-24 sm:h-36 object-cover rounded-xl mb-3 md:mb-4" alt="Карамельный латте">
+                            <h3 class="font-serif-title text-base sm:text-xl font-bold leading-tight">Карамельный латте</h3>
+                        </div>
+                        <div class="mt-3 pt-2 md:pt-3 border-t border-black/5 flex items-center justify-between gap-1">
+                            <div><span class="text-sm sm:text-lg font-bold">390 ₽</span><span class="text-[10px] sm:text-xs text-neutral-400 block">/ $4</span></div>
+                            <button onclick="addToCart('Карамельный латте', 390, '$4')" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-[#231F1B] text-white rounded-full text-[10px] sm:text-xs hover:bg-[#B86B43] transition">+ В корзину</button>
+                        </div>
+                    </div>
+                    <div class="bg-[#FBF8F3] rounded-2xl p-3 md:p-5 border border-black/5 flex flex-col justify-between">
+                        <div>
+                            <img src="https://images.unsplash.com/photo-1536256263959-770b48d82b0a?auto=format&fit=crop&w=500&q=80" class="w-full h-24 sm:h-36 object-cover rounded-xl mb-3 md:mb-4" alt="Матча-латте">
+                            <h3 class="font-serif-title text-base sm:text-xl font-bold leading-tight">Матча-латте</h3>
+                        </div>
+                        <div class="mt-3 pt-2 md:pt-3 border-t border-black/5 flex items-center justify-between gap-1">
+                            <div><span class="text-sm sm:text-lg font-bold">420 ₽</span><span class="text-[10px] sm:text-xs text-neutral-400 block">/ $4.50</span></div>
+                            <button onclick="addToCart('Матча-латте', 420, '$4.50')" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-[#231F1B] text-white rounded-full text-[10px] sm:text-xs hover:bg-[#B86B43] transition">+ В корзину</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ВКЛАДКА 3: НАПИТКИ -->
+                <div class="tab-panel grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6" id="panel-2">
+                    <div class="bg-[#FBF8F3] rounded-2xl p-3 md:p-5 border border-black/5 flex flex-col justify-between">
+                        <div>
+                            <img src="https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=500&q=80" class="w-full h-24 sm:h-36 object-cover rounded-xl mb-3 md:mb-4" alt="Классический лимонад">
+                            <h3 class="font-serif-title text-base sm:text-xl font-bold leading-tight">Классический лимонад</h3>
+                        </div>
+                        <div class="mt-3 pt-2 md:pt-3 border-t border-black/5 flex items-center justify-between gap-1">
+                            <div><span class="text-sm sm:text-lg font-bold">350 ₽</span><span class="text-[10px] sm:text-xs text-neutral-400 block">/ $3.70</span></div>
+                            <button onclick="addToCart('Классический лимонад', 350, '$3.70')" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-[#231F1B] text-white rounded-full text-[10px] sm:text-xs hover:bg-[#B86B43] transition">+ В корзину</button>
+                        </div>
+                    </div>
+                    <div class="bg-[#FBF8F3] rounded-2xl p-3 md:p-5 border border-black/5 flex flex-col justify-between">
+                        <div>
+                            <img src="https://images.unsplash.com/photo-1551024709-8f23befc6f87?auto=format&fit=crop&w=500&q=80" class="w-full h-24 sm:h-36 object-cover rounded-xl mb-3 md:mb-4" alt="Клубничный лимонад">
+                            <h3 class="font-serif-title text-base sm:text-xl font-bold leading-tight">Клубничный лимонад</h3>
+                        </div>
+                        <div class="mt-3 pt-2 md:pt-3 border-t border-black/5 flex items-center justify-between gap-1">
+                            <div><span class="text-sm sm:text-lg font-bold">390 ₽</span><span class="text-[10px] sm:text-xs text-neutral-400 block">/ $4</span></div>
+                            <button onclick="addToCart('Клубничный лимонад', 390, '$4')" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-[#231F1B] text-white rounded-full text-[10px] sm:text-xs hover:bg-[#B86B43] transition">+ В корзину</button>
+                        </div>
+                    </div>
+                    <div class="bg-[#FBF8F3] rounded-2xl p-3 md:p-5 border border-black/5 flex flex-col justify-between">
+                        <div>
+                            <img src="https://images.unsplash.com/photo-1546171753-97d7676e4602?auto=format&fit=crop&w=500&q=80" class="w-full h-24 sm:h-36 object-cover rounded-xl mb-3 md:mb-4" alt="Мохито">
+                            <h3 class="font-serif-title text-base sm:text-xl font-bold leading-tight">Мохито безалкогольный</h3>
+                        </div>
+                        <div class="mt-3 pt-2 md:pt-3 border-t border-black/5 flex items-center justify-between gap-1">
+                            <div><span class="text-sm sm:text-lg font-bold">420 ₽</span><span class="text-[10px] sm:text-xs text-neutral-400 block">/ $4.50</span></div>
+                            <button onclick="addToCart('Мохито безалкогольный', 420, '$4.50')" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-[#231F1B] text-white rounded-full text-[10px] sm:text-xs hover:bg-[#B86B43] transition">+ В корзину</button>
+                        </div>
+                    </div>
+                    <div class="bg-[#FBF8F3] rounded-2xl p-3 md:p-5 border border-black/5 flex flex-col justify-between">
+                        <div>
+                            <img src="https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=500&q=80" class="w-full h-24 sm:h-36 object-cover rounded-xl mb-3 md:mb-4" alt="Персиковый чай">
+                            <h3 class="font-serif-title text-base sm:text-xl font-bold leading-tight">Персиковый чай</h3>
+                        </div>
+                        <div class="mt-3 pt-2 md:pt-3 border-t border-black/5 flex items-center justify-between gap-1">
+                            <div><span class="text-sm sm:text-lg font-bold">320 ₽</span><span class="text-[10px] sm:text-xs text-neutral-400 block">/ $3.50</span></div>
+                            <button onclick="addToCart('Персиковый чай', 320, '$3.50')" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-[#231F1B] text-white rounded-full text-[10px] sm:text-xs hover:bg-[#B86B43] transition">+ В корзину</button>
+                        </div>
+                    </div>
+                    <div class="bg-[#FBF8F3] rounded-2xl p-3 md:p-5 border border-black/5 flex flex-col justify-between">
+                        <div>
+                            <img src="https://images.unsplash.com/photo-1613478223719-2ab802602423?auto=format&fit=crop&w=500&q=80" class="w-full h-24 sm:h-36 object-cover rounded-xl mb-3 md:mb-4" alt="Апельсиновый фреш">
+                            <h3 class="font-serif-title text-base sm:text-xl font-bold leading-tight">Апельсиновый фреш</h3>
+                        </div>
+                        <div class="mt-3 pt-2 md:pt-3 border-t border-black/5 flex items-center justify-between gap-1">
+                            <div><span class="text-sm sm:text-lg font-bold">450 ₽</span><span class="text-[10px] sm:text-xs text-neutral-400 block">/ $5</span></div>
+                            <button onclick="addToCart('Апельсиновый фреш', 450, '$5')" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-[#231F1B] text-white rounded-full text-[10px] sm:text-xs hover:bg-[#B86B43] transition">+ В корзину</button>
+                        </div>
+                    </div>
+                    <div class="bg-[#FBF8F3] rounded-2xl p-3 md:p-5 border border-black/5 flex flex-col justify-between">
+                        <div>
+                            <img src="https://images.unsplash.com/photo-1505252585461-04db1eb84625?auto=format&fit=crop&w=500&q=80" class="w-full h-24 sm:h-36 object-cover rounded-xl mb-3 md:mb-4" alt="Ягодный смузи">
+                            <h3 class="font-serif-title text-base sm:text-xl font-bold leading-tight">Ягодный смузи</h3>
+                        </div>
+                        <div class="mt-3 pt-2 md:pt-3 border-t border-black/5 flex items-center justify-between gap-1">
+                            <div><span class="text-sm sm:text-lg font-bold">390 ₽</span><span class="text-[10px] sm:text-xs text-neutral-400 block">/ $4</span></div>
+                            <button onclick="addToCart('Ягодный смузи', 390, '$4')" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-[#231F1B] text-white rounded-full text-[10px] sm:text-xs hover:bg-[#B86B43] transition">+ В корзину</button>
+                        </div>
+                    </div>
+                    <div class="bg-[#FBF8F3] rounded-2xl p-3 md:p-5 border border-black/5 flex flex-col justify-between">
+                        <div>
+                            <img src="https://images.unsplash.com/photo-1572490122747-3968b75cc699?auto=format&fit=crop&w=500&q=80" class="w-full h-24 sm:h-36 object-cover rounded-xl mb-3 md:mb-4" alt="Молочный коктейль">
+                            <h3 class="font-serif-title text-base sm:text-xl font-bold leading-tight">Молочный коктейль</h3>
+                        </div>
+                        <div class="mt-3 pt-2 md:pt-3 border-t border-black/5 flex items-center justify-between gap-1">
+                            <div><span class="text-sm sm:text-lg font-bold">350 ₽</span><span class="text-[10px] sm:text-xs text-neutral-400 block">/ $3.70</span></div>
+                            <button onclick="addToCart('Молочный коктейль', 350, '$3.70')" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-[#231F1B] text-white rounded-full text-[10px] sm:text-xs hover:bg-[#B86B43] transition">+ В корзину</button>
+                        </div>
+                    </div>
+                    <div class="bg-[#FBF8F3] rounded-2xl p-3 md:p-5 border border-black/5 flex flex-col justify-between">
+                        <div>
+                            <img src="https://images.unsplash.com/photo-1560023907-5f339617ea30?auto=format&fit=crop&w=500&q=80" class="w-full h-24 sm:h-36 object-cover rounded-xl mb-3 md:mb-4" alt="Минеральная вода">
+                            <h3 class="font-serif-title text-base sm:text-xl font-bold leading-tight">Минеральная вода</h3>
+                        </div>
+                        <div class="mt-3 pt-2 md:pt-3 border-t border-black/5 flex items-center justify-between gap-1">
+                            <div><span class="text-sm sm:text-lg font-bold">190 ₽</span><span class="text-[10px] sm:text-xs text-neutral-400 block">/ $2</span></div>
+                            <button onclick="addToCart('Минеральная вода', 190, '$2')" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-[#231F1B] text-white rounded-full text-[10px] sm:text-xs hover:bg-[#B86B43] transition">+ В корзину</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ВКЛАДКА 4: ДЕСЕРТЫ -->
+                <div class="tab-panel grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6" id="panel-3">
+                    <div class="bg-[#FBF8F3] rounded-2xl p-3 md:p-5 border border-black/5 flex flex-col justify-between">
+                        <div>
+                            <img src="https://images.unsplash.com/photo-1524351199678-941a58a3df50?auto=format&fit=crop&w=500&q=80" class="w-full h-24 sm:h-36 object-cover rounded-xl mb-3 md:mb-4" alt="Чизкейк">
+                            <h3 class="font-serif-title text-base sm:text-xl font-bold leading-tight">Классический чизкейк</h3>
+                        </div>
+                        <div class="mt-3 pt-2 md:pt-3 border-t border-black/5 flex items-center justify-between gap-1">
+                            <div><span class="text-sm sm:text-lg font-bold">450 ₽</span><span class="text-[10px] sm:text-xs text-neutral-400 block">/ $5</span></div>
+                            <button onclick="addToCart('Классический чизкейк', 450, '$5')" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-[#231F1B] text-white rounded-full text-[10px] sm:text-xs hover:bg-[#B86B43] transition">+ В корзину</button>
+                        </div>
+                    </div>
+                    <div class="bg-[#FBF8F3] rounded-2xl p-3 md:p-5 border border-black/5 flex flex-col justify-between">
+                        <div>
+                            <img src="https://images.unsplash.com/photo-1571877227200-a0d98ea607e9?auto=format&fit=crop&w=500&q=80" class="w-full h-24 sm:h-36 object-cover rounded-xl mb-3 md:mb-4" alt="Тирамису">
+                            <h3 class="font-serif-title text-base sm:text-xl font-bold leading-tight">Тирамису</h3>
+                        </div>
+                        <div class="mt-3 pt-2 md:pt-3 border-t border-black/5 flex items-center justify-between gap-1">
+                            <div><span class="text-sm sm:text-lg font-bold">490 ₽</span><span class="text-[10px] sm:text-xs text-neutral-400 block">/ $5</span></div>
+                            <button onclick="addToCart('Тирамису', 490, '$5')" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-[#231F1B] text-white rounded-full text-[10px] sm:text-xs hover:bg-[#B86B43] transition">+ В корзину</button>
+                        </div>
+                    </div>
+                    <div class="bg-[#FBF8F3] rounded-2xl p-3 md:p-5 border border-black/5 flex flex-col justify-between">
+                        <div>
+                            <img src="https://images.unsplash.com/photo-1624353365286-3f8d62daad51?auto=format&fit=crop&w=500&q=80" class="w-full h-24 sm:h-36 object-cover rounded-xl mb-3 md:mb-4" alt="Шоколадный фондан">
+                            <h3 class="font-serif-title text-base sm:text-xl font-bold leading-tight">Шоколадный фондан</h3>
+                        </div>
+                        <div class="mt-3 pt-2 md:pt-3 border-t border-black/5 flex items-center justify-between gap-1">
+                            <div><span class="text-sm sm:text-lg font-bold">520 ₽</span><span class="text-[10px] sm:text-xs text-neutral-400 block">/ $5.50</span></div>
+                            <button onclick="addToCart('Шоколадный фондан', 520, '$5.50')" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-[#231F1B] text-white rounded-full text-[10px] sm:text-xs hover:bg-[#B86B43] transition">+ В корзину</button>
+                        </div>
+                    </div>
+                    <div class="bg-[#FBF8F3] rounded-2xl p-3 md:p-5 border border-black/5 flex flex-col justify-between">
+                        <div>
+                            <img src="https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=500&q=80" class="w-full h-24 sm:h-36 object-cover rounded-xl mb-3 md:mb-4" alt="Медовик">
+                            <h3 class="font-serif-title text-base sm:text-xl font-bold leading-tight">Медовик</h3>
+                        </div>
+                        <div class="mt-3 pt-2 md:pt-3 border-t border-black/5 flex items-center justify-between gap-1">
+                            <div><span class="text-sm sm:text-lg font-bold">420 ₽</span><span class="text-[10px] sm:text-xs text-neutral-400 block">/ $4.50</span></div>
+                            <button onclick="addToCart('Медовик', 420, '$4.50')" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-[#231F1B] text-white rounded-full text-[10px] sm:text-xs hover:bg-[#B86B43] transition">+ В корзину</button>
+                        </div>
+                    </div>
+                    <div class="bg-[#FBF8F3] rounded-2xl p-3 md:p-5 border border-black/5 flex flex-col justify-between">
+                        <div>
+                            <img src="https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=500&q=80" class="w-full h-24 sm:h-36 object-cover rounded-xl mb-3 md:mb-4" alt="Наполеон">
+                            <h3 class="font-serif-title text-base sm:text-xl font-bold leading-tight">Наполеон</h3>
+                        </div>
+                        <div class="mt-3 pt-2 md:pt-3 border-t border-black/5 flex items-center justify-between gap-1">
+                            <div><span class="text-sm sm:text-lg font-bold">450 ₽</span><span class="text-[10px] sm:text-xs text-neutral-400 block">/ $5</span></div>
+                            <button onclick="addToCart('Наполеон', 450, '$5')" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-[#231F1B] text-white rounded-full text-[10px] sm:text-xs hover:bg-[#B86B43] transition">+ В корзину</button>
+                        </div>
+                    </div>
+                    <div class="bg-[#FBF8F3] rounded-2xl p-3 md:p-5 border border-black/5 flex flex-col justify-between">
+                        <div>
+                            <img src="https://images.unsplash.com/photo-1519915028121-7d3463d20b13?auto=format&fit=crop&w=500&q=80" class="w-full h-24 sm:h-36 object-cover rounded-xl mb-3 md:mb-4" alt="Фисташковый тарт">
+                            <h3 class="font-serif-title text-base sm:text-xl font-bold leading-tight">Фисташковый тарт</h3>
+                        </div>
+                        <div class="mt-3 pt-2 md:pt-3 border-t border-black/5 flex items-center justify-between gap-1">
+                            <div><span class="text-sm sm:text-lg font-bold">590 ₽</span><span class="text-[10px] sm:text-xs text-neutral-400 block">/ $6</span></div>
+                            <button onclick="addToCart('Фисташковый тарт', 590, '$6')" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-[#231F1B] text-white rounded-full text-[10px] sm:text-xs hover:bg-[#B86B43] transition">+ В корзину</button>
+                        </div>
+                    </div>
+                    <div class="bg-[#FBF8F3] rounded-2xl p-3 md:p-5 border border-black/5 flex flex-col justify-between">
+                        <div>
+                            <img src="https://images.unsplash.com/photo-1569864358642-9d1684040f43?auto=format&fit=crop&w=500&q=80" class="w-full h-24 sm:h-36 object-cover rounded-xl mb-3 md:mb-4" alt="Макарон">
+                            <h3 class="font-serif-title text-base sm:text-xl font-bold leading-tight">Макарон (3 шт.)</h3>
+                        </div>
+                        <div class="mt-3 pt-2 md:pt-3 border-t border-black/5 flex items-center justify-between gap-1">
+                            <div><span class="text-sm sm:text-lg font-bold">390 ₽</span><span class="text-[10px] sm:text-xs text-neutral-400 block">/ $4</span></div>
+                            <button onclick="addToCart('Макарон (3 шт.)', 390, '$4')" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-[#231F1B] text-white rounded-full text-[10px] sm:text-xs hover:bg-[#B86B43] transition">+ В корзину</button>
+                        </div>
+                    </div>
+                    <div class="bg-[#FBF8F3] rounded-2xl p-3 md:p-5 border border-black/5 flex flex-col justify-between">
+                        <div>
+                            <img src="https://images.unsplash.com/photo-1530610476181-d83430b64dcd?auto=format&fit=crop&w=500&q=80" class="w-full h-24 sm:h-36 object-cover rounded-xl mb-3 md:mb-4" alt="Круассан с шоколадом">
+                            <h3 class="font-serif-title text-base sm:text-xl font-bold leading-tight">Круассан с шоколадом</h3>
+                        </div>
+                        <div class="mt-3 pt-2 md:pt-3 border-t border-black/5 flex items-center justify-between gap-1">
+                            <div><span class="text-sm sm:text-lg font-bold">350 ₽</span><span class="text-[10px] sm:text-xs text-neutral-400 block">/ $3.70</span></div>
+                            <button onclick="addToCart('Круассан с шоколадом', 350, '$3.70')" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-[#231F1B] text-white rounded-full text-[10px] sm:text-xs hover:bg-[#B86B43] transition">+ В корзину</button>
+                        </div>
+                    </div>
+                </div>
+
+            </div><!-- /#menu-panels -->
+        </div>
+    </section>
+
+    <!-- ГАЛЕРЕЯ АТМОСФЕРЫ -->
+    <section id="gallery" class="py-28 px-6">
+        <div class="max-w-7xl mx-auto">
+            <div class="flex flex-col md:flex-row md:items-end justify-between mb-12 reveal">
+                <div>
+                    <span class="text-xs uppercase tracking-[0.2em] accent font-semibold">Атмосфера</span>
+                    <h2 class="font-serif-title text-4xl md:text-5xl font-semibold mt-3">Фотографии из кафе</h2>
+                </div>
+                <div class="flex space-x-2 mt-6 md:mt-0">
+                    <button onclick="filterGallery('all')" class="filter-btn px-4 py-2 rounded-full text-xs uppercase tracking-wider bg-[#231F1B] text-white transition">Все</button>
+                    <button onclick="filterGallery('coffee')" class="filter-btn px-4 py-2 rounded-full text-xs uppercase tracking-wider border border-black/20 hover:border-black transition">Кофе</button>
+                    <button onclick="filterGallery('interior')" class="filter-btn px-4 py-2 rounded-full text-xs uppercase tracking-wider border border-black/20 hover:border-black transition">Зал</button>
+                </div>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-6">
+                <div class="gallery-item coffee group relative rounded-2xl overflow-hidden cursor-pointer h-96 reveal" onclick="openModal('https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1200&q=80', 'Утренний кофе')">
+                    <img src="https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=700&q=80" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" alt="Кофе">
+                    <div class="absolute inset-0 bg-black/25 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-6">
+                        <span class="text-white font-serif-title text-2xl">Увеличить ↗</span>
+                    </div>
+                </div>
+                <div class="gallery-item interior group relative rounded-2xl overflow-hidden cursor-pointer h-96 reveal" onclick="openModal('https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80', 'Уютный зал')">
+                    <img src="https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=700&q=80" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" alt="Зал">
+                    <div class="absolute inset-0 bg-black/25 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-6">
+                        <span class="text-white font-serif-title text-2xl">Увеличить ↗</span>
+                    </div>
+                </div>
+                <div class="gallery-item coffee group relative rounded-2xl overflow-hidden cursor-pointer h-96 reveal" onclick="openModal('https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1200&q=80', 'Свежая обжарка')">
+                    <img src="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=700&q=80" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" alt="Зерно">
+                    <div class="absolute inset-0 bg-black/25 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-6">
+                        <span class="text-white font-serif-title text-2xl">Увеличить ↗</span>
+                    </div>
+                </div>
+                <div class="gallery-item interior group relative rounded-2xl overflow-hidden cursor-pointer h-96 reveal" onclick="openModal('https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=1200&q=80', 'Столики у окна')">
+                    <img src="https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=700&q=80" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" alt="Столики">
+                    <div class="absolute inset-0 bg-black/25 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-6">
+                        <span class="text-white font-serif-title text-2xl">Увеличить ↗</span>
+                    </div>
+                </div>
+                <div class="gallery-item coffee group relative rounded-2xl overflow-hidden cursor-pointer h-96 reveal" onclick="openModal('https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=1200&q=80', 'Латте-арт')">
+                    <img src="https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=700&q=80" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" alt="Латте">
+                    <div class="absolute inset-0 bg-black/25 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-6">
+                        <span class="text-white font-serif-title text-2xl">Увеличить ↗</span>
+                    </div>
+                </div>
+                <div class="gallery-item interior group relative rounded-2xl overflow-hidden cursor-pointer h-96 reveal" onclick="openModal('https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=1200&q=80', 'Барная стойка')">
+                    <img src="https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=700&q=80" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" alt="Бар">
+                    <div class="absolute inset-0 bg-black/25 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-6">
+                        <span class="text-white font-serif-title text-2xl">Увеличить ↗</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- БРОНИРОВАНИЕ + КАРТЫ + НАВИГАТОР -->
+    <section id="booking" class="py-28 px-6 bg-[#231F1B] text-white">
+        <div class="max-w-7xl mx-auto grid md:grid-cols-2 gap-16 items-center">
+            <div class="reveal">
+                <span class="text-xs uppercase tracking-[0.2em] text-[#E2A37E] font-semibold">Бронирование</span>
+                <h2 class="font-serif-title text-4xl md:text-5xl font-semibold mt-3 mb-6">
+                    Забронируйте столик или оформите заказ
+                </h2>
+                <p class="text-neutral-300 font-light mb-8">
+                    Оставьте заявку, и мы подготовим столик к вашему приходу. Или соберите заказ в корзине и заберите его без ожидания.
+                </p>
+                <div class="space-y-4 text-neutral-300">
+                    <p>📍 г. Махачкала</p>
+                    <p>
+                        📞
+                        <a href="tel:+79055852315" class="hover:text-white underline decoration-white/30 underline-offset-4">
+                            8-905-585-23-15
+                        </a>
+                    </p>
+                    <p>🕒 Ежедневно с 08:00 до 23:00</p>
+                </div>
+
+                <!-- ЯНДЕКС.КАРТЫ И НАВИГАТОР -->
+                <div class="mt-8 flex flex-wrap gap-3">
+                    <a href="https://yandex.ru/maps/?text=Махачкала%20кафе%20Утро" target="_blank" rel="noopener"
+                       class="inline-flex items-center gap-2 px-5 py-3 rounded-full border border-white/20 hover:border-white transition text-sm">
+                        🗺 Открыть в Яндекс.Картах
+                    </a>
+                    <a href="https://yandex.ru/maps/?rtext=~Махачкала&rtt=auto" target="_blank" rel="noopener"
+                       class="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#B86B43] hover:bg-[#a05a35] transition text-sm font-medium">
+                        🧭 Построить маршрут в Навигаторе
+                    </a>
+                </div>
+                <p class="text-xs text-neutral-500 mt-3">
+                    * Можно вставить точные координаты/адрес кафе вместо «Махачкала» — тогда навигатор поведёт прямо к двери.
+                </p>
+            </div>
+
+            <div class="bg-neutral-900 p-8 md:p-10 rounded-3xl border border-white/10 reveal">
+                <form onsubmit="sendBooking(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs uppercase tracking-wider text-neutral-400 mb-2">Ваше имя</label>
+                        <input type="text" id="b-name" required class="w-full bg-neutral-800 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#B86B43]" placeholder="Как к вам обращаться?">
+                    </div>
+                    <div>
+                        <label class="block text-xs uppercase tracking-wider text-neutral-400 mb-2">Телефон</label>
+                        <input type="tel" id="b-phone" required class="w-full bg-neutral-800 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#B86B43]" placeholder="+7 (___) ___-__-__">
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs uppercase tracking-wider text-neutral-400 mb-2">Дата и время</label>
+                            <input type="text" id="b-time" class="w-full bg-neutral-800 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#B86B43]" placeholder="Сегодня 19:00">
+                        </div>
+                        <div>
+                            <label class="block text-xs uppercase tracking-wider text-neutral-400 mb-2">Гостей</label>
+                            <select id="b-guests" class="w-full bg-neutral-800 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#B86B43]">
+                                <option>1-2 гостя</option>
+                                <option>3-4 гостя</option>
+                                <option>5+ гостей</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full py-4 bg-[#B86B43] hover:bg-[#a05a35] text-white font-semibold rounded-xl transition-all duration-300">
+                        Забронировать столик в WhatsApp
+                    </button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="py-28 px-6">
+        <div class="max-w-3xl mx-auto">
+            <div class="text-center mb-14 reveal">
+                <span class="text-xs uppercase tracking-[0.2em] accent font-semibold">Вопросы</span>
+                <h2 class="font-serif-title text-4xl font-semibold mt-3">Частые вопросы</h2>
+            </div>
+            <div class="space-y-4 reveal">
+                <div class="faq-item bg-white rounded-2xl border border-black/10 overflow-hidden">
+                    <button onclick="toggleFaq(this)" class="w-full px-6 py-5 flex justify-between items-center text-left">
+                        <span class="font-medium text-lg">Есть ли Wi-Fi и розетки?</span>
+                        <span class="faq-icon text-2xl font-light transition-transform duration-300">+</span>
+                    </button>
+                    <div class="faq-body px-6 text-neutral-600 font-light">
+                        <p class="pb-5">Да, у нас бесплатный быстрый Wi-Fi и розетки рядом с каждым столиком.</p>
+                    </div>
+                </div>
+                <div class="faq-item bg-white rounded-2xl border border-black/10 overflow-hidden">
+                    <button onclick="toggleFaq(this)" class="w-full px-6 py-5 flex justify-between items-center text-left">
+                        <span class="font-medium text-lg">Можно ли платить в долларах?</span>
+                        <span class="faq-icon text-2xl font-light transition-transform duration-300">+</span>
+                    </button>
+                    <div class="faq-body px-6 text-neutral-600 font-light">
+                        <p class="pb-5">Основная валюта — рубли (₽), цены в долларах ($) указаны для ориентира.</p>
+                    </div>
+                </div>
+                <div class="faq-item bg-white rounded-2xl border border-black/10 overflow-hidden">
+                    <button onclick="toggleFaq(this)" class="w-full px-6 py-5 flex justify-between items-center text-left">
+                        <span class="font-medium text-lg">Как найти кафе в Яндекс.Навигаторе?</span>
+                        <span class="faq-icon text-2xl font-light transition-transform duration-300">+</span>
+                    </button>
+                    <div class="faq-body px-6 text-neutral-600 font-light">
+                        <p class="pb-5">Нажмите кнопку «Построить маршрут в Навигаторе» в разделе «Бронь» — откроется Яндекс.Карты/Навигатор с маршрутом.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ПОДВАЛ -->
+    <footer class="bg-[#F2ECE4] py-12 px-6 border-t border-black/10 text-center text-sm text-neutral-600">
+        <p class="font-serif-title text-2xl font-bold text-black mb-2">CAFE УТРО</p>
+        <p class="mb-2">
+            📞 <a href="tel:+79055852315" class="hover:text-black underline">8-905-585-23-15</a>
+            • <a href="https://wa.me/79055852315" target="_blank" rel="noopener" class="hover:text-black underline">WhatsApp</a>
+        </p>
+        <p>© 2026 Все права защищены.</p>
+    </footer>
+
+    <!-- МОДАЛКА КОРЗИНЫ -->
+    <div id="cart-modal" class="modal fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
+        <div class="modal-box bg-[#FBF8F3] rounded-3xl max-w-md w-full p-6 md:p-8 relative shadow-2xl">
+            <button onclick="closeCart()" class="absolute top-4 right-5 text-2xl text-neutral-500 hover:text-black">✕</button>
+            <h3 class="font-serif-title text-3xl font-bold mb-4">Ваш заказ</h3>
+            <div id="cart-items" class="space-y-3 max-h-60 overflow-y-auto mb-6 text-sm"></div>
+            <div class="border-t border-black/10 pt-4 mb-6 flex justify-between items-center text-lg font-bold">
+                <span>Итого:</span>
+                <span id="cart-total">0 ₽</span>
+            </div>
+            <button onclick="checkoutOrder()" class="w-full py-4 bg-[#231F1B] text-white rounded-xl font-medium hover:bg-[#B86B43] transition">
+                Оформить заказ в WhatsApp
+            </button>
+        </div>
+    </div>
+
+    <!-- МОДАЛКА ФОТО -->
+    <div id="photo-modal" class="modal fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4" onclick="closeModal()">
+        <div class="max-w-4xl w-full relative modal-box" onclick="event.stopPropagation()">
+            <button onclick="closeModal()" class="absolute -top-12 right-0 text-white text-3xl">✕</button>
+            <img id="modal-img" src="" alt="" class="w-full max-h-[80vh] object-contain rounded-xl">
+            <p id="modal-caption" class="text-white text-center font-serif-title text-2xl mt-4"></p>
+        </div>
+    </div>
+
+    <!-- МОДАЛКА УСТАНОВКИ НА IPHONE -->
+    <div id="install-modal" class="modal fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
+        <div class="modal-box bg-[#FBF8F3] rounded-3xl max-w-md w-full p-6 md:p-8 relative shadow-2xl">
+            <button onclick="closeInstallModal()" class="absolute top-4 right-5 text-2xl text-neutral-500 hover:text-black">✕</button>
+            <h3 class="font-serif-title text-3xl font-bold mb-3">Установить на iPhone 📲</h3>
+            <ol class="space-y-2 text-sm text-neutral-700 list-decimal pl-5">
+                <li>Открой сайт в <b>Safari</b> на iPhone.</li>
+                <li>Нажми кнопку <b>«Поделиться»</b> (квадрат со стрелкой вверх).</li>
+                <li>Выбери <b>«На экран „Домой“»</b>.</li>
+                <li>Нажми <b>«Добавить»</b> — появится иконка как у приложения!</li>
+            </ol>
+            <p class="text-xs text-neutral-500 mt-4">В App Store отдельное приложение попадает только через разработчика Apple, но PWA-режим работает почти так же — без адресной строки.</p>
+        </div>
+    </div>
+
+    <script>
+        // 1. Появление блоков
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('active'); });
+        }, { threshold: 0.1 });
+        document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+        // 2. Мобильное меню
+        const menuBtn = document.getElementById('menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+        let menuOpen = false;
+        menuBtn.addEventListener('click', () => {
+            menuOpen = !menuOpen;
+            mobileMenu.style.maxHeight = menuOpen ? mobileMenu.scrollHeight + 'px' : '0px';
+        });
+        document.querySelectorAll('.mobile-link').forEach(l => l.addEventListener('click', () => {
+            menuOpen = false;
+            mobileMenu.style.maxHeight = '0px';
+        }));
+
+        // 3. Выравнивание высоты вкладок меню, чтобы ничего не прыгало
+        function equalizePanels() {
+            const container = document.getElementById('menu-panels');
+            if (!container) return;
+            const panels = container.querySelectorAll('.tab-panel');
+            const prevMin = container.style.minHeight;
+            container.style.minHeight = '0px';
+            let maxH = 0;
+
+            panels.forEach(p => {
+                const prevDisplay = p.style.display;
+                const prevVis = p.style.visibility;
+                const prevPos = p.style.position;
+                const prevWidth = p.style.width;
+
+                p.style.visibility = 'hidden';
+                p.style.position = 'absolute';
+                p.style.width = '100%';
+                p.style.display = 'grid';
+
+                const h = p.scrollHeight;
+                if (h > maxH) maxH = h;
+
+                p.style.display = prevDisplay;
+                p.style.visibility = prevVis;
+                p.style.position = prevPos;
+                p.style.width = prevWidth;
+            });
+
+            container.style.minHeight = maxH + 'px';
+        }
+
+        function switchTab(index) {
+            const btns = document.querySelectorAll('.menu-tab-btn');
+            const panels = document.querySelectorAll('.tab-panel');
+
+            btns.forEach((btn, i) => {
+                btn.className = i === index
+                    ? "menu-tab-btn px-4 md:px-6 py-2.5 md:py-3 rounded-full text-xs md:text-sm font-medium transition-all duration-300 bg-[#231F1B] text-white"
+                    : "menu-tab-btn px-4 md:px-6 py-2.5 md:py-3 rounded-full text-xs md:text-sm font-medium transition-all duration-300 bg-[#F5EFE6] text-neutral-700 hover:bg-black/10";
+            });
+
+            panels.forEach((p, i) => {
+                p.classList.remove('active');
+                if (i === index) {
+                    p.classList.add('active');
+                }
+            });
+        }
+
+        // 4. Галерея
+        function filterGallery(cat) {
+            document.querySelectorAll('.gallery-item').forEach(item => {
+                item.style.display = (cat === 'all' || item.classList.contains(cat)) ? 'block' : 'none';
+            });
+        }
+
+        const photoModal = document.getElementById('photo-modal');
+        function openModal(src, caption) {
+            document.getElementById('modal-img').src = src;
+            document.getElementById('modal-caption').textContent = caption;
+            photoModal.classList.add('active');
+        }
+        function closeModal() { photoModal.classList.remove('active'); }
+
+        // 5. FAQ
+        function toggleFaq(btn) {
+            const item = btn.parentElement;
+            const body = item.querySelector('.faq-body');
+            const isOpen = item.classList.contains('open');
+            document.querySelectorAll('.faq-item').forEach(el => {
+                el.classList.remove('open');
+                el.querySelector('.faq-body').style.maxHeight = null;
+            });
+            if (!isOpen) {
+                item.classList.add('open');
+                body.style.maxHeight = body.scrollHeight + 'px';
+            }
+        }
+
+        // 6. Корзина и WhatsApp
+        const WA_NUMBER = "79055852315"; // 8-905-585-23-15 в формате для wa.me
+        let cart = [];
+        const cartModal = document.getElementById('cart-modal');
+
+        function addToCart(name, price, usd) {
+            const found = cart.find(item => item.name === name);
+            if (found) found.qty += 1;
+            else cart.push({ name, price, usd, qty: 1 });
+            updateCartUI();
+            openCart();
+        }
+
+        function updateCartUI() {
+            const count = cart.reduce((sum, i) => sum + i.qty, 0);
+            const total = cart.reduce((sum, i) => sum + i.qty * i.price, 0);
+            document.getElementById('cart-count').textContent = count;
+            document.getElementById('cart-total').textContent = total + ' ₽';
+
+            const container = document.getElementById('cart-items');
+            if (cart.length === 0) {
+                container.innerHTML = '<p class="text-neutral-500">Корзина пока пуста. Выберите блюда в меню!</p>';
+                return;
+            }
+            container.innerHTML = cart.map(i => `
+                <div class="flex justify-between items-center bg-white p-3 rounded-xl border border-black/5">
+                    <span>${i.name} × ${i.qty} <span class="text-neutral-400 text-xs">(${i.usd})</span></span>
+                    <span class="font-semibold">${i.qty * i.price} ₽</span>
+                </div>
+            `).join('');
+        }
+
+        function openCart() { updateCartUI(); cartModal.classList.add('active'); }
+        function closeCart() { cartModal.classList.remove('active'); }
+
+        function checkoutOrder() {
+            if (cart.length === 0) return alert('Сначала добавьте блюда в корзину!');
+            const total = cart.reduce((sum, i) => sum + i.qty * i.price, 0);
+            const text = cart.map(i => `${i.name} x${i.qty} (${i.qty * i.price}₽)`).join(', ') + `. Итого: ${total} ₽`;
+            window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent('Заказ из кафе УТРО: ' + text)}`, '_blank');
+        }
+
+        // 7. Бронирование через WhatsApp
+        function sendBooking(e) {
+            e.preventDefault();
+            const name = document.getElementById('b-name').value;
+            const phone = document.getElementById('b-phone').value;
+            const time = document.getElementById('b-time').value || 'Сегодня';
+            const guests = document.getElementById('b-guests').value;
+
+            const msg = `Бронь столика в CAFE УТРО%0AИмя: ${name}%0AТелефон: ${phone}%0AВремя: ${time}%0AГостей: ${guests}`;
+            window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent('Бронь столика в CAFE УТРО\nИмя: ' + name + '\nТелефон: ' + phone + '\nВремя: ' + time + '\nГостей: ' + guests)}`, '_blank');
+            e.target.reset();
+        }
+
+        // 8. Модалка установки на iPhone
+        const installModal = document.getElementById('install-modal');
+        function openInstallModal() { installModal.classList.add('active'); }
+        function closeInstallModal() { installModal.classList.remove('active'); }
+
+        // Запуск выравнивания высоты вкладок
+        window.addEventListener('load', () => {
+            equalizePanels();
+            setTimeout(equalizePanels, 300);
+        });
+        window.addEventListener('resize', equalizePanels);
+        // На случай, если картинки догрузились позже
+        document.querySelectorAll('#menu-panels img').forEach(img => {
+            img.addEventListener('load', equalizePanels);
+        });
+    </script>
+</body>
+</html>
